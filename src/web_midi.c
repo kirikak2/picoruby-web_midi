@@ -10,7 +10,7 @@
 #include <mruby/string.h>
 
 #include "../include/web_midi.h"
-#include "../../picoruby-midi/include/midi_transport.h"
+#include "midi_transport.h"   /* picoruby-midi_transport */
 #include "../../picoruby-midi/include/midi.h"
 
 #if defined(__EMSCRIPTEN__)
