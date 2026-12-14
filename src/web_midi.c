@@ -119,7 +119,8 @@ KEEP void web_midi_in(int slot, int b0, int b1, int b2, int b3)
   uint8_t pkt[4] = { (uint8_t)b0, (uint8_t)b1, (uint8_t)b2, (uint8_t)b3 };
   for (int i = 0; i < 4; i++) p->rx[(p->head + i) & (RING - 1)] = pkt[i];
   p->head += 4;
-  MIDI_Input_kick();
+  /* Wake whoever reads the transports (picoruby-midi's input task) */
+  MIDI_transport_notify(p->bit, MIDI_TRANSPORT_EV_DATA_READY);
 }
 
 /* ---- VM side */
@@ -135,9 +136,10 @@ uint16_t WEB_MIDI_bit(int slot)
   port_t *p = port_at(slot);
   if (!p) return 0;
   if (p->bit == 0) {
-    p->bit = MIDI_transport_register(&p->transport);
-    /* Its input is read by picoruby-midi's input task, along the routes */
-    if (p->bit != 0 && p->has_input) MIDI_Input_add_packet_source(p->bit);
+    /* A port with input is a packet source: picoruby-midi's input task reads
+     * it along the routes */
+    p->bit = MIDI_transport_register_with(&p->transport,
+                                          p->has_input ? MIDI_TRANSPORT_F_PACKET_SOURCE : 0);
   }
   return p->bit;
 }
